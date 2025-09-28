@@ -20,40 +20,71 @@ type PdfPreviewProps = {
 export function PdfPreview({ content }: PdfPreviewProps) {
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
-  const handlePrint = async () => {
+  const handleDownload = async () => {
     const printableContent = document.getElementById('printable-content');
-    if (printableContent) {
-      setIsGeneratingPdf(true);
-      try {
-        const canvas = await html2canvas(printableContent, {
-          scale: 2, // Higher scale for better quality
-          useCORS: true,
-          logging: false,
-          backgroundColor: window.getComputedStyle(document.body).getPropertyValue('background-color')
-        });
-        const imgData = canvas.toDataURL('image/png');
-        
-        const pdf = new jsPDF({
-          orientation: 'portrait',
-          unit: 'px',
-          format: [canvas.width, canvas.height]
-        });
-        
-        pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
-        pdf.save('web-summary.pdf');
+    if (!printableContent) return;
 
-      } catch (error) {
-        console.error("Error generating PDF:", error);
-      } finally {
-        setIsGeneratingPdf(false);
+    setIsGeneratingPdf(true);
+    try {
+      // Temporarily make body background white for capture
+      const originalBodyColor = document.body.style.backgroundColor;
+      document.body.style.backgroundColor = 'white';
+
+      const canvas = await html2canvas(printableContent, {
+        scale: 2, // Higher scale for better quality
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff'
+      });
+
+      // Restore original body background color
+      document.body.style.backgroundColor = originalBodyColor;
+
+      const imgData = canvas.toDataURL('image/png');
+      
+      // A4 dimensions in pixels at 96 DPI are 794x1123
+      const pdfWidth = 794;
+      const pageHeight = 1123;
+      const canvasWidth = canvas.width;
+      const canvasHeight = canvas.height;
+      const canvasAspectRatio = canvasWidth / canvasHeight;
+      const pdfHeight = pdfWidth / canvasAspectRatio;
+
+
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'px',
+        format: 'a4'
+      });
+      
+      let heightLeft = canvasHeight;
+      let position = 0;
+      const imgWidth = pdf.internal.pageSize.getWidth();
+      const imgHeight = (canvasHeight * imgWidth) / canvasWidth;
+      
+      pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
+      heightLeft -= pdf.internal.pageSize.getHeight();
+
+      while (heightLeft >= 0) {
+        position = heightLeft - canvasHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pdf.internal.pageSize.getHeight();
       }
+      
+      pdf.save('web-summary.pdf');
+
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+    } finally {
+      setIsGeneratingPdf(false);
     }
   };
 
 
   return (
     <Card className="shadow-lg animate-in fade-in-50 duration-500">
-      <div id="printable-content" className="bg-card text-card-foreground">
+      <div id="printable-content" className="bg-card text-card-foreground p-4">
         <CardHeader>
           <CardTitle className="font-headline text-3xl">Generated Document</CardTitle>
           <CardDescription>
@@ -81,7 +112,7 @@ export function PdfPreview({ content }: PdfPreviewProps) {
         </CardContent>
       </div>
       <CardFooter>
-        <Button onClick={handlePrint} className="w-full" size="lg" disabled={isGeneratingPdf}>
+        <Button onClick={handleDownload} className="w-full" size="lg" disabled={isGeneratingPdf}>
           {isGeneratingPdf ? (
             <>
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />

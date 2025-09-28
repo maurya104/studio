@@ -23,12 +23,11 @@ async function extractTextFromHtml(html: string): Promise<string> {
     return mainMatch[1].replace(/<[^>]+>/g, ' ').replace(/\s\s+/g, ' ').trim();
   }
 
-  const bodyMatch = /<body\b[^>]*>([\s\S]*?)<\/body>/i.exec(cleanHtml);
-  if (bodyMatch && bodyMatch[1]) {
-    return bodyMatch[1].replace(/<[^>]+>/g, ' ').replace(/\s\s+/g, ' ').trim();
-  }
-
-  return html.replace(/<[^>]+>/g, ' ').replace(/\s\s+/g, ' ').trim();
+  // A more generic fallback
+  const bodyText = html.split(/<body[^>]*>/i)[1]?.split(/<\/body>/i)[0] || '';
+  const noTags = bodyText.replace(/<[^>]+>/g, ' ');
+  const singleSpaced = noTags.replace(/\s\s+/g, ' ');
+  return singleSpaced.trim();
 }
 
 
@@ -40,7 +39,7 @@ type ActionResponse = {
 
 export async function generatePdfContent(url: string): Promise<ActionResponse> {
   try {
-    if (!url || !url.startsWith('http')) {
+    if (!url || !URL.canParse(url) || !url.startsWith('http')) {
       return { error: 'Please enter a valid URL beginning with http or https.' };
     }
 
@@ -63,15 +62,17 @@ export async function generatePdfContent(url: string): Promise<ActionResponse> {
         generateTablesFromArticle({ articleText }).catch(e => ({ error: `Table generation failed: ${e.message}` })),
     ]);
 
-    if ('error' in summaryResult || 'error' in tablesResult) {
-      const summaryError = 'error' in summaryResult ? summaryResult.error : '';
-      const tableError = 'error' in tablesResult ? tablesResult.error : '';
-      return { error: [summaryError, tableError].filter(Boolean).join('; ') }
+    const summaryError = 'summary' in summaryResult ? undefined : (summaryResult as any).error;
+    const tableError = 'tables' in tablesResult ? undefined : (tablesResult as any).error;
+
+    if (summaryError || tableError) {
+        return { error: [summaryError, tableError].filter(Boolean).join('; ') };
     }
 
+
     return {
-      summary: summaryResult.summary,
-      tables: tablesResult.tables,
+      summary: (summaryResult as any).summary,
+      tables: (tablesResult as any).tables,
     };
 
   } catch (e: any) {
