@@ -26,47 +26,39 @@ export function PdfPreview({ content }: PdfPreviewProps) {
 
     setIsGeneratingPdf(true);
     try {
-      // Temporarily make body background white for capture
-      const originalBodyColor = document.body.style.backgroundColor;
-      document.body.style.backgroundColor = 'white';
-
+      // Apply light-theme classes for PDF generation
+      printableContent.classList.remove('dark-theme-class-for-pdf'); // A placeholder in case you have one
+      printableContent.classList.add('light-theme-for-pdf');
+      
       const canvas = await html2canvas(printableContent, {
         scale: 2, // Higher scale for better quality
         useCORS: true,
         logging: false,
         backgroundColor: '#ffffff'
       });
+      
+      // Remove the temporary class
+      printableContent.classList.remove('light-theme-for-pdf');
 
-      // Restore original body background color
-      document.body.style.backgroundColor = originalBodyColor;
 
       const imgData = canvas.toDataURL('image/png');
       
-      // A4 dimensions in pixels at 96 DPI are 794x1123
-      const pdfWidth = 794;
-      const pageHeight = 1123;
-      const canvasWidth = canvas.width;
-      const canvasHeight = canvas.height;
-      const canvasAspectRatio = canvasWidth / canvasHeight;
-      const pdfHeight = pdfWidth / canvasAspectRatio;
-
-
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'px',
         format: 'a4'
       });
       
-      let heightLeft = canvasHeight;
-      let position = 0;
       const imgWidth = pdf.internal.pageSize.getWidth();
-      const imgHeight = (canvasHeight * imgWidth) / canvasWidth;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let heightLeft = imgHeight;
+      let position = 0;
       
       pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
       heightLeft -= pdf.internal.pageSize.getHeight();
 
-      while (heightLeft >= 0) {
-        position = heightLeft - canvasHeight;
+      while (heightLeft > 0) {
+        position = -imgHeight + heightLeft;
         pdf.addPage();
         pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
         heightLeft -= pdf.internal.pageSize.getHeight();
@@ -84,7 +76,43 @@ export function PdfPreview({ content }: PdfPreviewProps) {
 
   return (
     <Card className="shadow-lg animate-in fade-in-50 duration-500">
-      <div id="printable-content" className="bg-card text-card-foreground p-4">
+       <div id="printable-content" className="bg-card text-card-foreground p-4">
+        <style>
+          {`
+            .light-theme-for-pdf {
+              --background: 278 26% 90%;
+              --foreground: 270 20% 11%;
+              --card: #ffffff;
+              --card-foreground: #000000;
+              --popover: 278 26% 95%;
+              --popover-foreground: 270 20% 11%;
+              --primary: 270 50% 40%;
+              --primary-foreground: 278 26% 98%;
+              --secondary: 278 26% 85%;
+              --secondary-foreground: 270 50% 40%;
+              --muted: #f0f0f0;
+              --muted-foreground: #555555;
+              --accent: 270 50% 60%;
+              --accent-foreground: 278 26% 98%;
+              --destructive: 0 84.2% 60.2%;
+              --destructive-foreground: 0 0% 98%;
+              --border: #e0e0e0;
+              --input: #e0e0e0;
+              --ring: 270 50% 60%;
+              background-color: hsl(var(--card));
+              color: hsl(var(--card-foreground));
+            }
+            .light-theme-for-pdf .bg-muted {
+              background-color: hsl(var(--muted));
+            }
+            .light-theme-for-pdf .text-muted-foreground {
+              color: hsl(var(--muted-foreground));
+            }
+            .light-theme-for-pdf .border-b {
+              border-bottom-color: hsl(var(--border));
+            }
+          `}
+        </style>
         <CardHeader>
           <CardTitle className="font-headline text-3xl">Generated Document</CardTitle>
           <CardDescription>
