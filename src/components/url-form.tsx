@@ -10,12 +10,12 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { generatePdfContent } from '@/app/actions';
 import { useToast } from "@/hooks/use-toast";
 import { Link, Loader2 } from 'lucide-react';
+import type { Content } from '@/app/page';
+
 
 const formSchema = z.object({
   url: z.string().url({ message: 'Please provide a valid URL.' }),
 });
-
-type Content = { summary: string; tables: string };
 
 type UrlFormProps = {
   setContent: Dispatch<SetStateAction<Content | null>>;
@@ -80,7 +80,7 @@ export function UrlForm({ setContent, setIsLoading, setError }: UrlFormProps) {
         />
         <Button 
           type="submit" 
-          className="w-full bg-accent text-accent-foreground hover:bg-accent/90 text-lg py-6"
+          className="w-full text-lg py-6"
           disabled={isSubmitting}
         >
           {isSubmitting ? (

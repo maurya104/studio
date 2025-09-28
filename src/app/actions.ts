@@ -1,7 +1,7 @@
 'use server';
 
 import { summarizeWebArticle } from '@/ai/flows/summarize-web-article';
-import { generateTablesFromArticle } from '@/ai/flows/generate-tables-from-article';
+import { generateTablesFromArticle, GenerateTablesFromArticleOutput } from '@/ai/flows/generate-tables-from-article';
 
 async function extractTextFromHtml(html: string): Promise<string> {
   // This is a basic implementation. A library like Cheerio would be more robust.
@@ -33,7 +33,7 @@ async function extractTextFromHtml(html: string): Promise<string> {
 
 type ActionResponse = {
   summary?: string;
-  tables?: string;
+  tables?: GenerateTablesFromArticleOutput['tables'];
   error?: string;
 }
 

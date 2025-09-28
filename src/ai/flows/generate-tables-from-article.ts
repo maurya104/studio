@@ -19,8 +19,14 @@ export type GenerateTablesFromArticleInput = z.infer<
   typeof GenerateTablesFromArticleInputSchema
 >;
 
+const TableSchema = z.object({
+  title: z.string().describe('The title of the table.'),
+  headers: z.array(z.string()).describe('The headers of the table columns.'),
+  rows: z.array(z.array(z.string())).describe('The rows of the table, where each row is an array of strings.'),
+});
+
 const GenerateTablesFromArticleOutputSchema = z.object({
-  tables: z.string().describe('A string representation of tables extracted from the article.'),
+  tables: z.array(TableSchema).describe('An array of tables extracted from the article.'),
 });
 
 export type GenerateTablesFromArticleOutput = z.infer<
@@ -38,8 +44,8 @@ const prompt = ai.definePrompt({
   input: {schema: GenerateTablesFromArticleInputSchema},
   output: {schema: GenerateTablesFromArticleOutputSchema},
   prompt: `You are an AI expert in extracting structured data from text.
-  Given the following article text, identify key data points and generate tables.
-  Return the tables in a plain text format, suitable for inclusion in a PDF document.
+  Given the following article text, identify key data points and generate structured tables from them.
+  Each table should have a title, a list of column headers, and a list of rows.
   \nArticle Text: {{{articleText}}}`,
 });
 

@@ -6,10 +6,12 @@ import { UrlForm } from '@/components/url-form';
 import { PdfPreview } from '@/components/pdf-preview';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import type { GenerateTablesFromArticleOutput } from '@/ai/flows/generate-tables-from-article';
 
-type Content = {
+
+export type Content = {
   summary: string;
-  tables: string;
+  tables: GenerateTablesFromArticleOutput['tables'];
 };
 
 export default function Home() {
